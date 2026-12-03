@@ -16,10 +16,7 @@
 ![Languages](https://img.shields.io/badge/languages-EN%20%7C%20FR%20%7C%20ES%20%7C%20DE%20%7C%20IT%20%7C%20PT-purple)
 ![Translation](https://img.shields.io/badge/translation-AI%20%7C%20DeepL%20%7C%20LibreTranslate%20%7C%20Google-teal)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
-
-<p align="center">
-  <a href="https://buymeacoffee.com/psickossh"><img src="docs/bmc-button.png" alt="Buy me a coffee" width="220"></a>
-</p>
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/psickossh)
 
 ## Screenshots
 
@@ -750,3 +747,7 @@ Released under the [MIT License](LICENSE).
 
 Data and badges come from [RetroAchievements](https://retroachievements.org). This project is not affiliated with
 RetroAchievements.
+
+<p align="center">
+  <a href="https://buymeacoffee.com/psickossh"><img src="docs/bmc-button.png" alt="Buy me a coffee" width="220"></a>
+</p>
