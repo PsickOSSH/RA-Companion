@@ -143,7 +143,9 @@ progress live. It comes in four versions that look and behave the same way:
   **Copy the address** (`http://127.0.0.1:8765`), then add a **Browser** source with that address in OBS (460 x 240).
   **Send a test notification** also shows it in OBS, to place the overlay. New achievements appear at the next refresh
   of the app, which must stay open. If the port is already used, change the **Port** next to the checkbox (1024 to
-  65535), save, and update the address of the source in OBS. The port is part of the settings file.
+  65535), save, and update the address of the source in OBS. The port is part of the settings file. Tick **Bubble
+  overlay** to draw its boxes as glass bubbles, whatever the skin and whether the app itself has the effect or not; the
+  open source follows within a few seconds
 - **Automatic refresh** with a configurable interval (`Auto` button + seconds, from 5 s to 1 hour) or manual refresh.
   On Windows, a **global keyboard shortcut** also refreshes, even while an emulator has the focus (`Ctrl+Alt+R` by
   default; change it in the settings: click the field, then press `F1`-`F12` or `Ctrl`/`Alt` + a letter or digit;
@@ -152,8 +154,11 @@ progress live. It comes in four versions that look and behave the same way:
 - **6 interface languages** (English, Français, Español, Deutsch, Italiano, Português), a separate **translation
   language**, and **skins** (default, dark, light and several game themes such as Kirby, Zelda or Mario are included;
   they all share the shapes of the default skin and differ by their colors; a skin file works on all versions)
-- **Settings file**: export every setting (account, keys, languages, refresh, translation, friends, OBS overlay and its
-  port...) and import it on another device or after a new installation, on all versions. The skin, the window position,
+- **Glass bubble effect** (all versions, off by default): a switch of the settings, next to the skin, turns the cards and
+  buttons of any skin into shiny bubbles (rounder, with reflections in their corners). On Windows and Linux it needs
+  Pillow, which the `.exe` and the AppImage include
+- **Settings file**: export every setting (account, keys, languages, refresh, translation, friends, glass bubble effects, OBS overlay
+  and its port...) and import it on another device or after a new installation, on all versions. The skin, the window position,
   the imported skins and the notes are not in it (skins and notes have their own export). The **Delete** button of the same line puts the settings
   back to their default values, either everything or keeping only the username and the API key. **The file contains your
   API keys in plain text: do not share it.**
@@ -243,7 +248,7 @@ Build it from source using a Mac with Xcode and `kivy-ios` (see [Building for iO
 python ra_companion.py
 ```
 
-Needs Python 3.9 or newer with Tkinter (included in the official Windows installer). No third-party package is required. `pip install pillow` is optional: with it the rounded buttons and cards get smooth corners and the banner of the OBS overlay gets its trophy icon (the `.exe` already includes it).
+Needs Python 3.9 or newer with Tkinter (included in the official Windows installer). No third-party package is required. `pip install pillow` is optional: with it the rounded buttons and cards get smooth corners, the glass bubble effect is available and the banner of the OBS overlay gets its trophy icon (the `.exe` already includes it).
 
 To try the Android / iOS interface on a PC: `pip install kivy certifi`, then `python main.py` (Kivy 2.1 or newer).
 
@@ -256,13 +261,14 @@ Kivy interface; only a few files are specific to one of them.
 |---|---|---|---|---|
 | `ra_companion.py` entry point | `main.py` + `main.kv` screens | `buildozer.spec` APK build settings | `iosutil.py` safe areas, device language, clipboard, file window | `ra_api.py` RetroAchievements Web API |
 | `app.py` window and logic | `features.py` logic, notes, duel, group | `docs/icon.png` app icon | | `utils.py` formatting, sorting, hardcore median helpers |
-| `widgets.py` rounded widgets | `storage.py`, `themes.py` | | | `config.py` paths and constants |
+| `widgets.py` rounded widgets | `storage.py` | | | `config.py` paths and constants |
 | `desktop_texts.py` texts | `uitext.py`, `mobile_i18n.py` texts | | | `i18n.py` translations |
 | `overlay.py` OBS overlay | `notify.py` notifications (Android and iOS code paths) | | | `translator.py` translation |
 | `hotkey.py` global shortcut (Windows) | `androidutil.py` files and links (uses `iosutil.py` on iOS) | | | `updater.py`, `appinfo.py` update check, patch notes, version |
 | `build-exe.bat`, `docs/logo.ico` (Windows) | `layoututil.py`, `fonts/` | | | `imgcache.py` persistent image cache |
 | `build-linux.sh` AppImage (Linux) | | | | `medians.py` hardcore median unlock and mastery times (cached for a day) |
 | | | | | `skins/` visual themes |
+| | | | | `themes.py` skin colors of the phones, shine of the glass bubbles |
 | | | | | `userskins.py` skins imported by the user |
 | | | | | `settings_io.py` settings export / import |
 | | | | | `notes_io.py` notes export / import / list |
@@ -296,7 +302,7 @@ Kivy screens, which have to be tried by hand.
 
 PyInstaller puts in the executable what the code and its libraries try to import, among what is installed. Build in a
 separate Python environment that only holds the needed packages: [PyInstaller](https://pyinstaller.org), Pillow (smooth
-corners, trophy of the OBS overlay) and certifi (certificates of the HTTPS connections). Once, from the project folder:
+corners, glass bubble effect, trophy of the OBS overlay) and certifi (certificates of the HTTPS connections). Once, from the project folder:
 
 ```
 python -m venv ..\venv-build

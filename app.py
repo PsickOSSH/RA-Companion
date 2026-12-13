@@ -28,6 +28,7 @@ import imgcache
 from utils import (DEFAULT_REFRESH_KEY, Session, achievement_url, date_of, filter_games, fmt_date, fmt_duration, fmt_int,
                    game_url, is_any, is_counted, is_hc, is_missable, median_master, norm, recent_games, shortcut_from_key,
                    shortcut_label, sort_achievements, split_links, user_url, want_games)
+import widgets
 from widgets import (Bar, Card, RoundBtn, SLabel, SYMF, TRANSPARENT_KEY, Tip, color_title_bar, has_sym, is_sym, screen_bounds,
                      setup_ttk_styles)
 import appinfo
@@ -159,6 +160,7 @@ class App(tk.Tk):
         super().__init__()
         self.cfg = load_cfg()
         self.skin_loaded = self.cfg.get("skin", "default")        # skin of the colors on screen (a change needs a restart)
+        widgets.set_glass(self.cfg.get("glass"))                  # before the first card is made
         TRANSLATOR.configure_from(self.cfg)
         i18n.set_language(resolve_ui(self.cfg["ui_lang"]))
         self.notes = notes_io.clean(read_json(NOTES_FILE, {}))
@@ -978,7 +980,14 @@ class App(tk.Tk):
         tr_conf["tr_order"] = translator.effective_order(self.cfg)
         tr_conf["libre_insecure"] = bool(self.cfg.get("libre_insecure", False))
         keys_btn.bind("<Button-1>", lambda e: self.translation_keys(w, tr_conf))
-        row(T("s_skin"))
+        sk_head = tk.Frame(w, bg=skin.BACKGROUND)
+        sk_head.pack(fill="x", padx=18, pady=(10, 0))
+        self.lbl(sk_head, T("s_skin"), 10, bold=True, anchor="w").pack(side="left")
+        gl = tk.BooleanVar(value=bool(self.cfg.get("glass")))
+        if widgets.Image is not None:                          # the bubbles are drawn with Pillow
+            tk.Checkbutton(sk_head, text=T("s_glass"), variable=gl, bg=skin.BACKGROUND, fg=skin.TEXT, selectcolor=skin.CARD,
+                activebackground=skin.BACKGROUND, activeforeground=skin.TEXT, font=(skin.FONT, 9), bd=0,
+                highlightthickness=0, cursor="hand2").pack(side="right")
         skin_names = skins.available()
         sk = tk.StringVar(value=next((n for n, m in skin_names.items() if m == self.cfg.get("skin", "default")), skin.NAME))
         sk_box = self.combo(w, sk, list(skin_names))
@@ -1074,9 +1083,15 @@ class App(tk.Tk):
             b.pack(side="left", fill="x", expand=True, padx=(8 if i else 0, 0))
             b.bind("<Button-1>", lambda _e, command=command: command())
         nv = tk.BooleanVar(value=bool(self.cfg.get("notify", True)))
-        tk.Checkbutton(w, text=T("s_notify"), variable=nv, bg=skin.BACKGROUND, fg=skin.TEXT, selectcolor=skin.CARD,
+        nv_row = tk.Frame(w, bg=skin.BACKGROUND)
+        nv_row.pack(fill="x", padx=14, pady=(14, 0))
+        tk.Checkbutton(nv_row, text=T("s_notify"), variable=nv, bg=skin.BACKGROUND, fg=skin.TEXT, selectcolor=skin.CARD,
             activebackground=skin.BACKGROUND, activeforeground=skin.TEXT, font=(skin.FONT, 10, "bold"), bd=0,
-            highlightthickness=0, cursor="hand2").pack(anchor="w", padx=14, pady=(14, 0))
+            highlightthickness=0, cursor="hand2").pack(side="left")
+        og = tk.BooleanVar(value=bool(self.cfg.get("overlay_glass")))
+        tk.Checkbutton(nv_row, text=T("s_overlay_glass"), variable=og, bg=skin.BACKGROUND, fg=skin.TEXT,
+            selectcolor=skin.CARD, activebackground=skin.BACKGROUND, activeforeground=skin.TEXT, font=(skin.FONT, 9),
+            bd=0, highlightthickness=0, cursor="hand2").pack(side="right", padx=4)
         ov = tk.BooleanVar(value=bool(self.cfg.get("overlay")))
         ov_row = tk.Frame(w, bg=skin.BACKGROUND)
         ov_row.pack(fill="x", padx=14)
@@ -1182,13 +1197,15 @@ class App(tk.Tk):
                 self.ask(w, T("ov_port_bad"), "OK", cancel=False)
                 return
             old = i18n.CUR
+            old_glass = bool(self.cfg.get("glass"))
             old_account = (self.cfg["user"], self.cfg["key"])
             new_skin = skin_names.get(sk.get(), "default")
             # (the skin in use imported again must be loaded again too)
             skin_changed = new_skin != self.skin_loaded or new_skin in sk_new["ids"]
             self.cfg.update(user=u.get().strip(), key=k.get().strip(), skin=new_skin, notify=bool(nv.get()),
                 lang=LANGS.get(lg.get(), "auto"), ui_lang=UI_LANGS.get(ui.get(), "auto"), refresh_key=rk["seq"],
-                tr_service="auto", overlay=bool(ov.get()), overlay_port=port, **tr_conf)
+                tr_service="auto", overlay=bool(ov.get()), overlay_port=port, glass=bool(gl.get()), overlay_glass=bool(og.get()),
+                **tr_conf)
             if (self.cfg["user"], self.cfg["key"]) != old_account:
                 self.session = Session()
             TRANSLATOR.configure_from(self.cfg)
@@ -1204,7 +1221,8 @@ class App(tk.Tk):
             self.f_known = None
             self.sig = None
             w.destroy()
-            if i18n.CUR != old:
+            widgets.set_glass(self.cfg["glass"])
+            if i18n.CUR != old or self.cfg["glass"] != old_glass:          # the cards are made again
                 self.rebuild_ui()
             else:
                 self.apply_window()
@@ -1749,6 +1767,7 @@ class App(tk.Tk):
         TRANSLATOR.configure_from(self.cfg)
         TRANSLATOR.reset_failures()
         i18n.set_language(resolve_ui(self.cfg["ui_lang"]))
+        widgets.set_glass(self.cfg.get("glass"))
         if (self.cfg["user"], self.cfg["key"]) != old_account:
             self.session = Session()
             self.payload = self.game = None
@@ -2331,6 +2350,7 @@ class App(tk.Tk):
             self.overlay.stop()
             return
         port = self.overlay_port()
+        self.overlay.glass = bool(self.cfg.get("overlay_glass"))
         if self.overlay.start(port):
             self.publish_overlay()
         else:

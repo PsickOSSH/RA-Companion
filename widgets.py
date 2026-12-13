@@ -9,6 +9,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
+import themes
 from skins import active as skin
 from symbols import sym as plain_symbols
 
@@ -18,6 +19,17 @@ except Exception:                               # pragma: no cover
     Image = None
 if os.environ.get("RA_NO_SMOOTH"):               # switch to find out a slowness: plain (not smoothed) rounded corners
     Image = None
+
+# Glass bubble effect (option of the settings, every skin): the cards and buttons get the shine of a bubble. It needs
+# Pillow. The widgets made after set_glass() follow it.
+GLASS = False
+BUBBLE_RADIUS = 22                               # corners of a bubble (a small button becomes a pill)
+BUBBLE_PAD = 14                                  # space kept around the content of a card, where the shine is
+
+
+def set_glass(on):
+    global GLASS
+    GLASS = bool(on) and Image is not None
 
 
 def screen_bounds(x, y):
@@ -215,8 +227,75 @@ def corner_images(r, color, bg=None):
     return _CORNERS[key]
 
 
-def fill_round(cv, w, h, r, color):
+_BUBBLES = {}
+_SHINE = {}                                      # the picture of the shine, made once for buttons and once for cards
+
+
+def _stretch(picture, corner, w, h, r):
+    """`picture` at the size (w, h): its corners of `corner` pixels become `r` pixels wide, its sides are stretched."""
+    out = Image.new(picture.mode, (w, h))
+    n = picture.width
+    for x0, x1, a, b in ((0, corner, 0, r), (corner, n - corner, r, w - r), (n - corner, n, w - r, w)):
+        for y0, y1, c, d in ((0, corner, 0, r), (corner, n - corner, r, h - r), (n - corner, n, h - r, h)):
+            if b > a and d > c:
+                out.paste(picture.crop((x0, y0, x1, y1)).resize((b - a, d - c), Image.LANCZOS), (a, c))
+    return out
+
+
+def _shine(card):
+    """The picture of the shine in the color that suits the skin. The one of a card goes less far inwards: its content is
+    on a plain rectangle, which would show on a deeper shine."""
+    if card not in _SHINE:
+        size = themes.SHINE_SIZE
+        pixels = themes.shine_bytes(themes.CARD_SHINE_DEPTH if card else None)
+        alpha = Image.frombytes("RGBA", (size, size), pixels).transpose(Image.FLIP_TOP_BOTTOM).getchannel("A")
+        tint = themes.shine_tint(themes.hex_to_rgba(skin.BACKGROUND))
+        shine = Image.new("RGBA", (size, size), tuple(int(255 * v) for v in tint[:3]) + (0,))
+        shine.putalpha(alpha.point(lambda a: int(a * tint[3])))
+        _SHINE[card] = shine
+    return _SHINE[card]
+
+
+def bubble_picture(w, h, color, bg=None, card=False):
+    """PIL picture of a glass bubble of color `color`, its outside transparent, or filled with `bg` when it is given."""
+    r = max(1, min(BUBBLE_RADIUS, w // 2, h // 2))
+    image = Image.alpha_composite(Image.new("RGBA", (w, h), color), _stretch(_shine(card), themes.SHINE_RADIUS, w, h, r))
+    dot = Image.new("L", (8 * r, 8 * r), 0)                     # a circle 4 times bigger, then reduced: smooth corners
+    ImageDraw.Draw(dot).ellipse((0, 0, 8 * r - 1, 8 * r - 1), fill=255)
+    dot = dot.resize((2 * r, 2 * r), Image.LANCZOS)
+    mask = Image.new("L", (w, h), 255)
+    for x, y, box in ((0, 0, (0, 0, r, r)), (w - r, 0, (r, 0, 2 * r, r)), (0, h - r, (0, r, r, 2 * r)),
+                      (w - r, h - r, (r, r, 2 * r, 2 * r))):
+        mask.paste(dot.crop(box), (x, y))
+    if bg:
+        flat = Image.new("RGB", (w, h), bg)
+        flat.paste(image, mask=mask)
+        return flat
+    image.putalpha(mask)
+    return image
+
+
+def draw_bubble(cv, w, h, color, card=False):
+    """Draw a glass bubble over the whole canvas. False when it cannot be done (the plain shape is drawn instead)."""
+    try:
+        # Linux: an opaque picture, already blended with the background (see corner_images)
+        bg = cv.cget("bg") if os.name != "nt" else None
+        key = (w, h, color, bg, card)
+        if key not in _BUBBLES:
+            if len(_BUBBLES) > 300:
+                _BUBBLES.clear()
+            _BUBBLES[key] = ImageTk.PhotoImage(bubble_picture(w, h, color, bg, card))
+        cv._bubble = _BUBBLES[key]                  # a canvas does not keep its images alive by itself
+        cv.create_image(0, 0, image=cv._bubble, anchor="nw")
+        return True
+    except Exception:
+        return False
+
+
+def fill_round(cv, w, h, r, color, card=False):
     """Fill the rectangle (0, 0, w, h) of canvas `cv` with a rounded shape of radius `r` and color `color`."""
+    if GLASS and w >= 8 and h >= 8 and draw_bubble(cv, w, h, color, card):
+        return
     r = max(0, min(int(r), w // 2, h // 2))
     f = dict(fill=color, outline="")
     if r < 2:
@@ -255,6 +334,8 @@ class Card(tk.Frame):
         # `body` is a plain rectangle: with a very round skin the margin grows so that its square corners stay inside the
         # rounded shape (1 pixel of tolerance: the usual radius of 16 keeps its margin)
         pad = max(pad, math.ceil(radius - (radius + 1) / math.sqrt(2)))
+        if GLASS and not outline:
+            pad = max(pad, BUBBLE_PAD)
         self.cv = tk.Canvas(self, width=1, height=1, bg=parent["bg"], highlightthickness=0, bd=0)
         self.cv.grid(row=0, column=0, sticky="nsew")
         self.body = tk.Frame(self, bg=fill)
@@ -281,7 +362,7 @@ class Card(tk.Frame):
         if self.outline:
             rrect(self.cv, 1, 1, w - 1, h - 1, self.radius, fill=self.fill, outline=self.outline, width=2)
         else:
-            fill_round(self.cv, w, h, self.radius, self.fill)
+            fill_round(self.cv, w, h, self.radius, self.fill, card=True)
 
     def set_fill(self, color):
         """Change the fill color (used by the hover effect)."""

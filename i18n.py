@@ -255,7 +255,7 @@ SHARED_KEYS = ["t100", "se_tab_search", "se_tab_recent", "se_tab_want", "se_load
                "n_delete_pick", "n_delete_confirm", "n_deleted", "n_none", "s_params_reset", "s_params_all", "s_params_keep",
                "s_params_reset_done", "s_all_warn", "s_all_replace", "s_all_exported",
                "s_all_imported", "s_all_bad", "s_all_reset", "s_all_deleted",
-               "pn_button", "pn_installed", "pn_empty"]
+               "pn_button", "pn_installed", "pn_empty", "s_glass"]
 _SHARED = {
     "en": ["Average time to 100%: ≈ {t}", "Search", "Recent", "Want to play", "Loading…", "No recently played game.",
            "Your \"Want to Play\" list is empty.", "{d}/{t} achievements", "Session: {n} unlocked • +{p} pts • {t}",
@@ -279,7 +279,7 @@ _SHARED = {
            "This is not a complete backup file.",
            "Delete everything?\n\nAll your settings (account and API key included) and your theme go back to default, and your imported skins and personal notes are deleted for good. Export everything first if you want to keep them.",
            "Everything has been deleted.",
-           "Patch notes", "installed", "No notes for this version."],
+           "Patch notes", "installed", "No notes for this version.", "Glass bubble effect"],
     "fr": ["Temps moyen pour le 100\u00a0%\u00a0: ≈\u00a0{t}", "Rechercher", "Récents", "À jouer", "Chargement…", "Aucun jeu joué récemment.",
            "Votre liste « Want to Play » est vide.", "{d}/{t} succès", "Session : {n} succès • +{p} pts • {t}",
            "Succès de la session", "Rechercher dans la liste", "Importer un skin…",
@@ -302,7 +302,7 @@ _SHARED = {
            "Ce n'est pas un fichier de sauvegarde complète.",
            "Tout supprimer ?\n\nTous vos paramètres (compte et clé API compris) et votre thème reviennent par défaut, et vos skins importés et vos notes sont supprimés définitivement. Exportez tout d'abord si vous voulez les garder.",
            "Tout a été supprimé.",
-           "Notes de version", "installée", "Aucune note pour cette version."],
+           "Notes de version", "installée", "Aucune note pour cette version.", "Effet bulle de verre"],
     "es": ["Tiempo medio para el 100 %: ≈ {t}", "Buscar", "Recientes", "Por jugar", "Cargando…", "Ningún juego jugado recientemente.",
            "Tu lista «Want to Play» está vacía.", "{d}/{t} logros", "Sesión: {n} logros • +{p} pts • {t}",
            "Logros de la sesión", "Buscar en la lista", "Importar un skin…",
@@ -325,7 +325,7 @@ _SHARED = {
            "No es un archivo de copia de seguridad completa.",
            "¿Eliminar todo?\n\nTodos tus ajustes (cuenta y clave API incluidas) y tu tema vuelven a los valores por defecto, y tus skins importados y tus notas se eliminan definitivamente. Exporta todo antes si quieres conservarlos.",
            "Todo se ha eliminado.",
-           "Notas de la versión", "instalada", "No hay notas para esta versión."],
+           "Notas de la versión", "instalada", "No hay notas para esta versión.", "Efecto burbuja de cristal"],
     "de": ["Durchschnittliche Zeit bis 100 %: ≈ {t}", "Suchen", "Zuletzt", "Wunschliste", "Wird geladen…",
            "Kein zuletzt gespieltes Spiel.", "Deine „Want to Play“-Liste ist leer.", "{d}/{t} Erfolge",
            "Sitzung: {n} Erfolge • +{p} Pkt • {t}", "In dieser Sitzung freigeschaltet", "In der Liste suchen",
@@ -348,7 +348,7 @@ _SHARED = {
            "Das ist keine vollständige Sicherungsdatei.",
            "Alles löschen?\n\nAlle Einstellungen (Konto und API-Schlüssel eingeschlossen) und das Design werden zurückgesetzt, importierte Skins und Notizen werden endgültig gelöscht. Exportiere zuerst alles, wenn du sie behalten willst.",
            "Alles wurde gelöscht.",
-           "Versionshinweise", "installiert", "Keine Hinweise zu dieser Version."],
+           "Versionshinweise", "installiert", "Keine Hinweise zu dieser Version.", "Glasblasen-Effekt"],
     "it": ["Tempo medio per il 100%: ≈ {t}", "Cerca", "Recenti", "Da giocare", "Caricamento…", "Nessun gioco giocato di recente.",
            "La tua lista «Want to Play» è vuota.", "{d}/{t} obiettivi", "Sessione: {n} obiettivi • +{p} pt • {t}",
            "Obiettivi della sessione", "Cerca nell'elenco", "Importa uno skin…",
@@ -371,7 +371,7 @@ _SHARED = {
            "Non è un file di backup completo.",
            "Eliminare tutto?\n\nTutte le impostazioni (account e chiave API compresi) e il tema tornano predefiniti, gli skin importati e le note vengono eliminati definitivamente. Esporta prima tutto se vuoi conservarli.",
            "È stato eliminato tutto.",
-           "Note di versione", "installata", "Nessuna nota per questa versione."],
+           "Note di versione", "installata", "Nessuna nota per questa versione.", "Effetto bolla di vetro"],
     "pt": ["Tempo médio para os 100%: ≈ {t}", "Procurar", "Recentes", "Por jogar", "A carregar…", "Nenhum jogo jogado recentemente.",
            "A sua lista «Want to Play» está vazia.", "{d}/{t} conquistas", "Sessão: {n} conquistas • +{p} pts • {t}",
            "Conquistas da sessão", "Procurar na lista", "Importar um skin…",
@@ -394,7 +394,7 @@ _SHARED = {
            "Não é um ficheiro de cópia de segurança completa.",
            "Eliminar tudo?\n\nTodas as definições (conta e chave API incluídas) e o tema voltam ao predefinido, e os skins importados e as notas são eliminados definitivamente. Exporte tudo primeiro se os quiser guardar.",
            "Tudo foi eliminado.",
-           "Notas da versão", "instalada", "Sem notas para esta versão."],
+           "Notas da versão", "instalada", "Sem notas para esta versão.", "Efeito bolha de vidro"],
 }
 for _l, _values in _SHARED.items():
     I18N[_l].update(zip(SHARED_KEYS, _values))

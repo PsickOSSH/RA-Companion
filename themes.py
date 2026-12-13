@@ -78,6 +78,54 @@ def discover(folder, user_folder=None):
     return skins
 
 
+# ---- glass bubbles (option of the settings, every skin) ------------------------------------------------------------
+SHINE_RADIUS = 48                                     # radius of the corners in the picture of the shine, in its pixels
+SHINE_SIZE = 2 * SHINE_RADIUS + 4
+CARD_SHINE_DEPTH = 23                                 # how far from the edge the shine of a card goes (same pixels)
+
+
+def shine_bytes(limit=None):
+    """RGBA pixels (white, first line at the bottom) of the shine of a glass bubble: a thin rim, brighter in the top left
+    and bottom right corners, a soft glow inside the edge and a reflection in those two corners. Its corners are kept and
+    its sides stretched to any size. With `limit`, nothing is left beyond that distance from the edge: the middle of a
+    card stays of one plain color, so that no rectangle shows around its content."""
+    size, radius = SHINE_SIZE, SHINE_RADIUS
+    half = size / 2
+    pixels = bytearray()
+    for row in range(size):
+        for col in range(size):
+            px, py = col + 0.5 - half, row + 0.5 - half
+            qx, qy = abs(px) - (half - radius), abs(py) - (half - radius)
+            if qx > 0 and qy > 0:                                       # in a corner
+                length = (qx * qx + qy * qy) ** 0.5
+                depth = radius - length
+                nx, ny = qx / length, qy / length
+            else:                                                       # along a side
+                depth = radius - max(qx, qy)
+                nx, ny = (1.0, 0.0) if qx > qy else (0.0, 1.0)
+            nx, ny = (nx if px > 0 else -nx), (ny if py > 0 else -ny)
+            lit = (ny - nx) * 0.7071                                    # 1 = facing the light (top left), -1 = opposite
+            d = max(0.0, depth)
+            rim = 2.718 ** -((d / 2.6) ** 2) * (0.22 + 0.78 * abs(lit) ** 3)
+            glow = 2.718 ** -(d / 11.0) * (0.05 + 0.34 * max(0.0, lit) ** 2 + 0.24 * max(0.0, -lit) ** 2)
+            spot = 2.718 ** -(((d - 9.0) / 3.2) ** 2) * (0.85 * max(0.0, lit) ** 14 + 0.5 * max(0.0, -lit) ** 22)
+            alpha = min(1.0, rim + glow + spot) * max(0.0, min(1.0, depth + 0.5))
+            if limit:                                                   # smooth fade over the second half of the way
+                fade = max(0.0, min(1.0, 2.0 - 2.0 * d / limit))
+                alpha *= fade * fade * (3 - 2 * fade)
+            pixels.extend((255, 255, 255, int(round(255 * alpha))))
+    return bytes(pixels)
+
+
+def shine_tint(background):
+    """Color (rgba, 0 to 1) given to the shine on the rgba `background`: white on a dark skin, a blue grey on a light
+    one, where a white shine would not be seen."""
+    r, g, b = background[:3]
+    if 0.299 * r + 0.587 * g + 0.114 * b > 0.6:
+        return (0.27, 0.35, 0.50, 0.6)
+    return (1.0, 1.0, 1.0, 1.0)
+
+
 def palette(skin_vars):
     """Colors used by the interface, as rgba tuples, from the variables of a skin (missing or invalid ones use the default skin)."""
     s = dict(BUILTIN)

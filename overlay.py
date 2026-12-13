@@ -10,11 +10,14 @@ import io
 import json
 import os
 import socketserver
+import struct
 import threading
 import time
+import zlib
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import themes
 from config import MEDIA
 from skins import active as skin
 from symbols import _font_path
@@ -41,6 +44,11 @@ PAGE = """<!doctype html>
   #last .head { color: __MUTED__; }
   #last .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .points { font-size: 13px; font-weight: 700; color: __SUCCESS__; margin-top: 2px; }
+  /* glass bubbles (option of the settings): the shine of the app over each box */
+  body.glass .box { position: relative; border-radius: 22px; padding: 14px; }
+  body.glass .box::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 0 solid transparent;
+         border-image: url(__SHINE__) 48 fill / 22px stretch; }
+  body.glass #banner::after { inset: -2px; }
   @keyframes enter { from { transform: translateX(-110%); } to { transform: translateX(0); } }
 </style></head>
 <body>
@@ -72,6 +80,7 @@ PAGE = """<!doctype html>
     text("lpts", latest.points);
   }
   function show(state) {
+    document.body.classList.toggle("glass", !!state.glass);      // follows the settings without reloading the source
     var g = state.game;
     el("game").classList.toggle("hidden", !g);
     latest = g ? g.last : null;
@@ -123,7 +132,32 @@ def page():
     for mark, color in (("__CARD__", skin.CARD), ("__TEXT__", skin.TEXT), ("__MUTED__", skin.TEXT_MUTED),
                         ("__TRACK__", skin.BAR_TRACK_ALT), ("__ACCENT__", skin.ACCENT), ("__SUCCESS__", skin.SUCCESS)):
         html = html.replace(mark, color)
-    return html
+    return html.replace("__SHINE__", shine_picture())
+
+
+_SHINE = []
+
+
+def shine_picture():
+    """The shine of the glass bubbles (themes.shine_bytes, the one of the cards of the app) as a "data:" address of a PNG
+    picture, in the color that suits the skin. Written here without Pillow."""
+    if not _SHINE:
+        size = themes.SHINE_SIZE
+        pixels = themes.shine_bytes(themes.CARD_SHINE_DEPTH)
+        tint = themes.shine_tint(themes.hex_to_rgba(skin.BACKGROUND))
+        color = bytes(int(255 * v) for v in tint[:3])
+        lines = bytearray()
+        for row in reversed(range(size)):                    # a PNG starts with the top line
+            lines.append(0)                                  # no filter
+            for col in range(size):
+                lines += color + bytes([int(pixels[4 * (row * size + col) + 3] * tint[3])])
+
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(bytes(lines), 9)) + chunk(b"IEND", b""))
+        _SHINE.append("data:image/png;base64," + base64.b64encode(png).decode("ascii"))
+    return _SHINE[0]
 
 
 def split_icon(head):
@@ -222,6 +256,7 @@ class Overlay:
         self._lock = threading.Lock()
         self._server = None
         self._game = None
+        self.glass = False                     # boxes drawn as glass bubbles
         self._events = deque(maxlen=20)
         self._seq = 0
         self._run = str(time.time())
@@ -284,7 +319,8 @@ class Overlay:
 
     def state(self):
         with self._lock:
-            return {"run": self._run, "seq": self._seq, "game": self._game, "events": list(self._events)}
+            return {"run": self._run, "seq": self._seq, "game": self._game, "events": list(self._events),
+                    "glass": self.glass}
 
 
 def address(port):

@@ -41,6 +41,14 @@ class OverlayTests(unittest.TestCase):
         self.assertEqual(overlay.split_icon("Latest achievement"), ("", "Latest achievement"))
         self.assertTrue(state["events"][0]["badge"].endswith("/Badge/123.png"))
 
+    def test_glass_bubbles_are_chosen_for_the_overlay(self):
+        status, html = self.get("/")
+        self.assertNotIn("__SHINE__", html)
+        self.assertIn("border-image: url(data:image/png;base64,", html)
+        self.assertFalse(json.loads(self.get("/state")[1])["glass"])
+        self.overlay.glass = True                          # the open page follows at its next poll
+        self.assertTrue(json.loads(self.get("/state")[1])["glass"])
+
     def test_last_unlocked_achievement(self):
         game = {"Title": "Game", "Achievements": {
             "1": {"Title": "old", "Points": 5, "BadgeName": "1", "DateEarned": "2026-11-20 10:00:00",

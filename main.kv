@@ -47,6 +47,8 @@
 #:set COMPACT_HEAD_RATIO 0.36
 # Free space on the right of the scrolling lists (the scroll bar lives there):
 #:set BAR_GUTTER dp(30)
+# corners kept by the picture of the shine of the glass (themes.shine_bytes)
+#:set SHINE_BORDER (48, 48, 48, 48)
 
 # All colors come from the current skin: `app.c_*` are properties of the App (see themes.py), so they follow a skin change.
 
@@ -62,7 +64,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(12),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(12),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
 
 <FlatButton>:
     background_normal: ''
@@ -74,7 +84,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     color: app.c_on_accent if self.active else (self.idle_color or app.c_text)
     font_size: sp(13)
     bold: self.active
@@ -182,7 +200,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     color: app.c_text
     font_size: sp(14)
     size_hint_y: None
@@ -217,7 +243,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     color: app.c_text
     font_size: sp(14)
     size_hint_y: None
@@ -278,7 +312,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     Pic:
         url: root.logo_url
         color: root.logo_color
@@ -307,7 +349,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     Pic:
         url: root.badge_url
         size_hint: None, None
@@ -392,7 +442,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     Pic:
         url: root.badge_url
         size_hint: None, None
@@ -486,7 +544,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(12),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(12),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     Pic:
         url: root.pic_url
         size_hint: None, None
@@ -563,7 +629,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     Label:
         text: root.title
         font_size: sp(14)
@@ -598,7 +672,15 @@
         RoundedRectangle:
             pos: self.pos
             size: self.size
-            radius: [dp(10),]
+            radius: [min(self.width / 2, self.height / 2, dp(22)) if app.shine else dp(10),]
+        Color:
+            rgba: app.c_shine if app.shine else (0, 0, 0, 0)
+        BorderImage:
+            texture: app.card_shine
+            pos: self.pos
+            size: self.size
+            border: SHINE_BORDER
+            display_border: [min(self.width / 2, self.height / 2, dp(22))] * 4
     TextLabel:
         text: root.user_line
         font_size: sp(12)
@@ -1355,6 +1437,22 @@
                     id: skin_spinner
                     text: root.skin_text
                     values: root.skin_values
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    spacing: dp(10)
+                    Label:
+                        text: tr('s_glass')
+                        color: app.c_text
+                        font_size: sp(13)
+                        halign: 'left'
+                        valign: 'middle'
+                        text_size: self.size
+                    ThemedSwitch:
+                        id: glass_switch
+                        active: root.glass_on
+                        size_hint_x: None
+                        width: dp(90)
                 FlatButton:
                     text: tr('s_skin_import')
                     height: dp(44)
@@ -1530,7 +1628,7 @@
                 text: tr('save')
                 height: dp(48)
                 active: True
-                on_release: root.save_settings(username_input.text, apikey_input.text, notify_switch.active, ui_lang_spinner.text, tr_lang_spinner.text, skin_spinner.text, deepl_input.text, libre_url_input.text, libre_key_input.text, libre_insecure_switch.active)
+                on_release: root.save_settings(username_input.text, apikey_input.text, notify_switch.active, ui_lang_spinner.text, tr_lang_spinner.text, skin_spinner.text, deepl_input.text, libre_url_input.text, libre_key_input.text, libre_insecure_switch.active, glass_switch.active)
 
 # ---------------------------------------------------------------- game search
 <SearchScreen>:

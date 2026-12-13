@@ -267,7 +267,7 @@ def default_cfg():
         "translate": False, "ui_lang": "auto", "lang": "auto", "hc_only": False, "friend": "", "group": [],
         "skin": "default", "refresh_key": "Control-Alt-r", "tr_service": "auto", "deepl_key": "", "libre_url": "", "libre_key": "", "libre_insecure": False,
         "ai_url": "", "ai_key": "", "ai_model": "", "tr_order": [], "ai_services": [], "win_geo": "",
-        "overlay": False, "overlay_port": 8765}
+        "overlay": False, "overlay_port": 8765, "glass": False, "overlay_glass": False}
 
 
 def load_cfg():

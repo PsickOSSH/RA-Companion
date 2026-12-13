@@ -16,10 +16,11 @@ from kivy.core.text import LabelBase
 from kivy.core.text import Label as CoreLabel
 from kivy.core.window import Window
 from kivy.graphics import Color, Rectangle, RoundedRectangle
+from kivy.graphics.texture import Texture
 from kivy.lang import Builder
 from kivy.logger import Logger
 from kivy.metrics import dp, sp
-from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
+from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.behaviors import ButtonBehavior, FocusBehavior
 from kivy.uix.boxlayout import BoxLayout
@@ -79,7 +80,7 @@ CFG_DEFAULTS = {"friend": "", "group": [], "game_id": "", "auto": True, "hc_only
                 "auto_refresh": True, "sort": "disp_asc", "miss_only": False, "notify": True, "translate": False,
                 "ui_lang": "auto", "lang": "auto", "skin": "default", "filter": "all", "tab": "success",
                 "tr_service": "auto", "deepl_key": "", "libre_url": "", "libre_key": "", "libre_insecure": False,
-                "ai_url": "", "ai_key": "", "ai_model": "", "tr_order": [], "ai_services": []}
+                "ai_url": "", "ai_key": "", "ai_model": "", "tr_order": [], "ai_services": [], "glass": False}
 
 
 def _cfg():
@@ -263,6 +264,20 @@ class ThemedSwitch(Switch):
             # Kivy keeps the way of the last slide: the knob would stay on the wrong side
             self.touch_distance = 0
             self.active_norm_pos = int(self.active)
+
+
+def shine_texture(limit=None):
+    """Kivy texture of themes.shine_bytes (the shine of the glass bubbles), filled again when Android loses its context."""
+    size = (themes.SHINE_SIZE, themes.SHINE_SIZE)
+    texture = Texture.create(size=size, colorfmt="rgba")
+    texture.mag_filter = texture.min_filter = "linear"
+    pixels = themes.shine_bytes(limit)
+
+    def fill(t):
+        t.blit_buffer(pixels, colorfmt="rgba", bufferfmt="ubyte")
+    fill(texture)
+    texture.add_reload_observer(fill)
+    return texture
 
 
 def _note_label(note):
@@ -1379,6 +1394,7 @@ class SettingsScreen(Screen):
     username = StringProperty("")
     api_key = StringProperty("")
     notify_on = BooleanProperty(True)
+    glass_on = BooleanProperty(False)
     ui_lang_values = ListProperty([])
     tr_lang_values = ListProperty([])
     skin_values = ListProperty([])
@@ -1408,6 +1424,7 @@ class SettingsScreen(Screen):
         self.username = str(cfg.get("user", ""))
         self.api_key = str(cfg.get("key", ""))
         self.notify_on = bool(cfg.get("notify", True))
+        self.glass_on = bool(cfg.get("glass"))
         self.ui_lang_values = [auto] + [n for _c, n in uitext.UI_LANGS]
         self.tr_lang_values = [auto] + [n for _c, n in uitext.TR_LANGS]
         self.skin_values = [s["name"] for s in app.skins]
@@ -1651,6 +1668,7 @@ class SettingsScreen(Screen):
         app.tracker.reset()
         if app.cfg.get("notify"):
             notify.request_permission()
+        app.set_glass(app.cfg.get("glass"))
         app.apply_language()
         app.rebuild_ui()
         page = app.root.get_screen("settings")
@@ -1925,7 +1943,7 @@ class SettingsScreen(Screen):
             Logger.exception("RA: cannot refresh the screen after clearing the translation cache")
 
     def save_settings(self, username, api_key, notify_on, ui_label, tr_label, skin_label,
-                      deepl_key="", libre_url="", libre_key="", libre_insecure=False):
+                      deepl_key="", libre_url="", libre_key="", libre_insecure=False, glass=False):
         app = App.get_running_app()
         cfg = app.cfg
         old_account = (cfg.get("user"), cfg.get("key"))
@@ -1933,6 +1951,8 @@ class SettingsScreen(Screen):
         cfg["user"] = username.strip()
         cfg["key"] = api_key.strip()
         cfg["notify"] = bool(notify_on)
+        cfg["glass"] = bool(glass)
+        app.set_glass(cfg["glass"])
         cfg["tr_service"] = "auto"
         cfg["tr_order"] = list(self.tr_order)
         cfg["deepl_key"] = deepl_key.strip()
@@ -2321,6 +2341,9 @@ class RACompanionApp(App):
     c_card = ListProperty([0.102, 0.129, 0.200, 1])
     c_alt = ListProperty([0.133, 0.173, 0.263, 1])
     c_locked = ListProperty([0.078, 0.102, 0.160, 1])
+    c_shine = ListProperty([1, 1, 1, 1])                  # color of the shine of the glass bubbles
+    shine = ObjectProperty(None, allownone=True)          # its picture, None when the effect is off
+    card_shine = ObjectProperty(None, allownone=True)     # the one of the cards and rows, which goes less far inwards
     c_press = ListProperty([0.220, 0.280, 0.420, 1])
     c_text = ListProperty([0.910, 0.925, 0.961, 1])
     c_muted = ListProperty([0.541, 0.580, 0.671, 1])
@@ -2341,6 +2364,7 @@ class RACompanionApp(App):
         self.user_skins_dir = os.path.join(self.user_data_dir, "user_skins")      # skins imported in the settings
         self.load_skins()
         self.set_skin(self.cfg.get("skin", "default"))
+        self.set_glass(self.cfg.get("glass"))
         self.apply_language()
         self.tracker = features.UnlockTracker()
         self.session = Session()                    # achievements unlocked since the app was started
@@ -2415,6 +2439,11 @@ class RACompanionApp(App):
         """The skins of the app and the imported ones."""
         self.skins = themes.discover(os.path.join(BASE, "skins"), self.user_skins_dir)
 
+    def set_glass(self, on):
+        """Glass bubble effect (option of the settings): main.kv draws the shine while `shine` holds its picture."""
+        self.card_shine = (self.card_shine or shine_texture(themes.CARD_SHINE_DEPTH)) if on else None
+        self.shine = (self.shine or shine_texture()) if on else None
+
     def set_skin(self, skin_id):
         """Apply a skin (the same skin files as the Windows version). Colors are properties: the interface updates by itself."""
         entry = next((s for s in self.skins if s["id"] == skin_id), self.skins[0])
@@ -2425,6 +2454,7 @@ class RACompanionApp(App):
             elif key != "muted_hex":
                 setattr(self, "c_" + key, value)
         Window.clearcolor = pal["bg"]
+        self.c_shine = themes.shine_tint(pal["bg"])
         r, g, b = pal["bg"][:3]
         self.github_color = [0, 0, 0, 1] if 0.299 * r + 0.587 * g + 0.114 * b > 0.5 else [1, 1, 1, 1]
         self.cfg["skin"] = entry["id"]
