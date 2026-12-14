@@ -223,6 +223,8 @@ class App(tk.Tk):
         self.after(500, self.apply_overlay)
         self.after(150, self.pump)
         self.after(1000, self.tick)
+        if self.cfg.get("update_start"):
+            self.after(800, self.check_at_start)
         if self.cfg["key"] and self.cfg["user"]:
             self.refresh()
         else:
@@ -1172,7 +1174,13 @@ class App(tk.Tk):
         io_row(T("s_params"), self.export_settings, self.import_settings, self.delete_settings)
         io_row(T("s_params_all"), self.export_all, self.import_all, self.delete_all)
 
-        row(T("s_version", v=appinfo.__version__))
+        vr = tk.Frame(w, bg=skin.BACKGROUND)
+        vr.pack(fill="x", padx=18, pady=(10, 0))
+        self.lbl(vr, T("s_version", v=appinfo.__version__), 10, bold=True, anchor="w").pack(side="left")
+        us = tk.BooleanVar(value=bool(self.cfg.get("update_start")))
+        tk.Checkbutton(vr, text=T("s_update_start"), variable=us, bg=skin.BACKGROUND, fg=skin.TEXT, selectcolor=skin.CARD,
+            activebackground=skin.BACKGROUND, activeforeground=skin.TEXT, font=(skin.FONT, 9), bd=0,
+            highlightthickness=0, cursor="hand2").pack(side="right")
         ub = tk.Frame(w, bg=skin.BACKGROUND)
         ub.pack(fill="x", padx=18, pady=(2, 0))
         upd_msg = self.lbl(w, "", 8, skin.TEXT_MUTED, anchor="w")
@@ -1205,6 +1213,7 @@ class App(tk.Tk):
             self.cfg.update(user=u.get().strip(), key=k.get().strip(), skin=new_skin, notify=bool(nv.get()),
                 lang=LANGS.get(lg.get(), "auto"), ui_lang=UI_LANGS.get(ui.get(), "auto"), refresh_key=rk["seq"],
                 tr_service="auto", overlay=bool(ov.get()), overlay_port=port, glass=bool(gl.get()), overlay_glass=bool(og.get()),
+                update_start=bool(us.get()),
                 **tr_conf)
             if (self.cfg["user"], self.cfg["key"]) != old_account:
                 self.session = Session()
@@ -1244,7 +1253,7 @@ class App(tk.Tk):
             ov_copy.config(text=T(key))
             w.update_idletasks()
             ov_width = max(ov_width, ov_row.winfo_reqwidth())
-        self.fit_window(w, min_width=max([line.winfo_reqwidth() + 36 for line in io_lines + [ub]] + [ov_width + 28]))
+        self.fit_window(w, min_width=max([line.winfo_reqwidth() + 36 for line in io_lines + [ub, vr]] + [ov_width + 28]))
 
     def patch_notes(self, parent):
         """Window of the patch notes: the descriptions of the GitHub releases, one version at a time, in English or
@@ -1969,6 +1978,31 @@ class App(tk.Tk):
                 text, color = T("upd_error", e=updater.describe(e)), skin.DANGER
             self.q.put(("call", lambda: show(text, color, url, version)))
         threading.Thread(target=job, daemon=True).start()
+
+    def check_at_start(self):
+        """Option of the settings: look for a newer version when the program starts. Nothing is shown when there is none,
+        or when GitHub cannot be reached."""
+        def job():
+            try:
+                res = updater.check(appinfo.UPDATE_REPO, appinfo.__version__, ext=PACKAGE_EXT)
+            except Exception:
+                return
+            if res["status"] == "newer":       # (through "after": the message must not hold the queue of the interface)
+                self.q.put(("call", lambda: self.after(0, self.offer_update, res["version"], res["url"])))
+        threading.Thread(target=job, daemon=True).start()
+
+    def offer_update(self, version, url):
+        """Message "a new version is available", with the buttons to download it or to do it later."""
+        try:
+            busy = self.grab_current() is not None
+        except KeyError:                        # the grab of an open drop-down list
+            busy = True
+        if busy:                                # another window waits for an answer (settings...): after it
+            self.after(1000, self.offer_update, version, url)
+            return
+        if self.choose(self, T("upd_available", v=version),
+                       [(T("s_update_get", v=version), True, skin.ACCENT), (T("btn_later"), False, None)]):
+            open_url(url)
 
     def set_friend(self):
         """Start comparing with the friend typed in the Duel tab."""

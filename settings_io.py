@@ -71,6 +71,7 @@ RULES = {
     "ui_lang": _LANG, "lang": _LANG, "translate": _bool, "sort": _choice(*SORT_IDS), "miss_only": _bool,
     "filter": _choice("all", "locked", "unlocked"), "tab": _choice("success", "duel", "group"),
     "glass": _bool,                                                    # glass bubble effect, on every skin
+    "update_start": _bool,                                             # look for a newer version at startup
     # Windows / Linux
     "ontop": _bool, "alpha": _number(30, 100), "note_height": _number(20, 4000), "overlay": _bool, "overlay_glass": _bool,
     "overlay_port": _number(1, 65535), "refresh_key": _pattern(r"(Control-)?(Alt-)?(Shift-)?(F([1-9]|1[0-2])|[a-z0-9])"),

@@ -39,7 +39,7 @@ def get_json(url, timeout=15):
 def pick_apk(release, ext=".apk"):
     """The first .apk asset of a release, or None."""
     for asset in release.get("assets") or []:
-        if str(asset.get("name", "")).lower().endswith(ext) and asset.get("browser_download_url"):
+        if str(asset.get("name", "")).lower().endswith(ext.lower()) and asset.get("browser_download_url"):
             return asset
     return None
 

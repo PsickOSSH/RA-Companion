@@ -53,6 +53,10 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(updater.parse_version("v2.0.0-beta1"), (2, 0, 0))
         self.assertEqual(updater.parse_version("nightly"), (0,))
 
+    def test_the_extension_of_linux_is_found(self):
+        data = [release("v9.0", ["RA-Companion-9.0-x86_64.AppImage"])]
+        self.assertEqual(updater.check("a/b", "2.6", fetch=lambda url: data, ext=".AppImage")["status"], "newer")
+
     def test_repo_from_url(self):
         self.assertEqual(updater.repo_from_url("https://github.com/PsickOSSH/RA-Companion"), "PsickOSSH/RA-Companion")
         self.assertEqual(updater.repo_from_url("https://github.com/a/b.git"), "a/b")

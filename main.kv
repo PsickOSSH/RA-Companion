@@ -1576,6 +1576,22 @@
                     text: tr('s_version', v=APP_VERSION)
                     font_size: sp(14)
                     color: app.c_text
+                BoxLayout:
+                    size_hint_y: None
+                    height: dp(48)
+                    spacing: dp(10)
+                    Label:
+                        text: tr('s_update_start')
+                        color: app.c_text
+                        font_size: sp(13)
+                        halign: 'left'
+                        valign: 'middle'
+                        text_size: self.size
+                    ThemedSwitch:
+                        id: update_switch
+                        active: root.update_start_on
+                        size_hint_x: None
+                        width: dp(90)
                 FlatButton:
                     text: tr('s_update_check')
                     height: dp(44)
@@ -1628,7 +1644,7 @@
                 text: tr('save')
                 height: dp(48)
                 active: True
-                on_release: root.save_settings(username_input.text, apikey_input.text, notify_switch.active, ui_lang_spinner.text, tr_lang_spinner.text, skin_spinner.text, deepl_input.text, libre_url_input.text, libre_key_input.text, libre_insecure_switch.active, glass_switch.active)
+                on_release: root.save_settings(username_input.text, apikey_input.text, notify_switch.active, ui_lang_spinner.text, tr_lang_spinner.text, skin_spinner.text, deepl_input.text, libre_url_input.text, libre_key_input.text, libre_insecure_switch.active, glass_switch.active, update_switch.active)
 
 # ---------------------------------------------------------------- game search
 <SearchScreen>:

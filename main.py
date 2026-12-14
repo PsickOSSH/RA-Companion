@@ -80,7 +80,8 @@ CFG_DEFAULTS = {"friend": "", "group": [], "game_id": "", "auto": True, "hc_only
                 "auto_refresh": True, "sort": "disp_asc", "miss_only": False, "notify": True, "translate": False,
                 "ui_lang": "auto", "lang": "auto", "skin": "default", "filter": "all", "tab": "success",
                 "tr_service": "auto", "deepl_key": "", "libre_url": "", "libre_key": "", "libre_insecure": False,
-                "ai_url": "", "ai_key": "", "ai_model": "", "tr_order": [], "ai_services": [], "glass": False}
+                "ai_url": "", "ai_key": "", "ai_model": "", "tr_order": [], "ai_services": [], "glass": False,
+                "update_start": False}
 
 
 def _cfg():
@@ -264,6 +265,11 @@ class ThemedSwitch(Switch):
             # Kivy keeps the way of the last slide: the knob would stay on the wrong side
             self.touch_distance = 0
             self.active_norm_pos = int(self.active)
+
+
+def package_ext():
+    """Kind of file looked for in the GitHub releases."""
+    return ".ipa" if kivy.utils.platform == "ios" else ".apk"
 
 
 def shine_texture(limit=None):
@@ -1395,6 +1401,7 @@ class SettingsScreen(Screen):
     api_key = StringProperty("")
     notify_on = BooleanProperty(True)
     glass_on = BooleanProperty(False)
+    update_start_on = BooleanProperty(False)
     ui_lang_values = ListProperty([])
     tr_lang_values = ListProperty([])
     skin_values = ListProperty([])
@@ -1425,6 +1432,7 @@ class SettingsScreen(Screen):
         self.api_key = str(cfg.get("key", ""))
         self.notify_on = bool(cfg.get("notify", True))
         self.glass_on = bool(cfg.get("glass"))
+        self.update_start_on = bool(cfg.get("update_start"))
         self.ui_lang_values = [auto] + [n for _c, n in uitext.UI_LANGS]
         self.tr_lang_values = [auto] + [n for _c, n in uitext.TR_LANGS]
         self.skin_values = [s["name"] for s in app.skins]
@@ -1567,8 +1575,9 @@ class SettingsScreen(Screen):
         """Window with `message` and the buttons "Cancel" and `action`; `done()` is called when `action` is tapped."""
         self.choose(message, [(action, done)])
 
-    def choose(self, message, actions):
-        """Window with `message`, a button per action [(text, function)] (the first one highlighted) and "Cancel"."""
+    def choose(self, message, actions, cancel_text=None):
+        """Window with `message`, a button per action [(text, function)] (the first one highlighted) and "Cancel" (or
+        `cancel_text`)."""
         app = App.get_running_app()
         view = ModalView(size_hint=(0.9, None), height=min(dp(420), Window.height * 0.8), auto_dismiss=True, background="",
                          background_color=tuple(app.c_card))
@@ -1576,11 +1585,11 @@ class SettingsScreen(Screen):
         scroll = ScrollView(do_scroll_x=False)
         scroll.add_widget(TextLabel(text=message, bold=True))
         outer.add_widget(scroll)
-        # one action: side by side with "Cancel"; several: one above the other, their texts are longer
-        single = len(actions) == 1
+        # one action: side by side with "Cancel"; several, or a `cancel_text`: one above the other, their texts are longer
+        single = len(actions) == 1 and not cancel_text
         row = BoxLayout(orientation="horizontal" if single else "vertical", size_hint_y=None, spacing=dp(10),
                         height=dp(46) if single else len(actions) * dp(54) + dp(46))
-        cancel = FlatButton(text=tr("btn_cancel"), height=dp(46))
+        cancel = FlatButton(text=cancel_text or tr("btn_cancel"), height=dp(46))
         cancel.bind(on_release=lambda _b: view.dismiss())
         if single:
             row.add_widget(cancel)
@@ -1594,6 +1603,7 @@ class SettingsScreen(Screen):
         outer.add_widget(row)
         view.add_widget(outer)
         view.open()
+        return view
 
     def delete_skins(self, idents):
         app = App.get_running_app()
@@ -1764,8 +1774,7 @@ class SettingsScreen(Screen):
         def job():
             url, version = "", ""
             try:
-                ext = ".ipa" if kivy.utils.platform == "ios" else ".apk"
-                res = updater.check(appinfo.UPDATE_REPO, appinfo.__version__, ext=ext)
+                res = updater.check(appinfo.UPDATE_REPO, appinfo.__version__, ext=package_ext())
                 if res["status"] == "newer":
                     msg, url, version = tr("upd_available", v=res["version"]), res["url"], res["version"]
                 elif res["status"] == "uptodate":
@@ -1943,7 +1952,8 @@ class SettingsScreen(Screen):
             Logger.exception("RA: cannot refresh the screen after clearing the translation cache")
 
     def save_settings(self, username, api_key, notify_on, ui_label, tr_label, skin_label,
-                      deepl_key="", libre_url="", libre_key="", libre_insecure=False, glass=False):
+                      deepl_key="", libre_url="", libre_key="", libre_insecure=False, glass=False,
+                      update_start=False):
         app = App.get_running_app()
         cfg = app.cfg
         old_account = (cfg.get("user"), cfg.get("key"))
@@ -1952,6 +1962,7 @@ class SettingsScreen(Screen):
         cfg["key"] = api_key.strip()
         cfg["notify"] = bool(notify_on)
         cfg["glass"] = bool(glass)
+        cfg["update_start"] = bool(update_start)
         app.set_glass(cfg["glass"])
         cfg["tr_service"] = "auto"
         cfg["tr_order"] = list(self.tr_order)
@@ -2491,6 +2502,27 @@ class RACompanionApp(App):
     def on_start(self):
         if self.cfg.get("notify", True):
             notify.request_permission()
+        if self.cfg.get("update_start"):
+            self.check_at_start()
+
+    def check_at_start(self):
+        """Option of the settings: look for a newer version when the app starts. Nothing is shown when there is none, or
+        when GitHub cannot be reached."""
+        def job():
+            try:
+                res = updater.check(appinfo.UPDATE_REPO, appinfo.__version__, ext=package_ext())
+            except Exception:
+                return
+            if res["status"] == "newer":
+                Clock.schedule_once(lambda dt: self.offer_update(res["version"], res["url"]))
+        threading.Thread(target=job, daemon=True).start()
+
+    def offer_update(self, version, url):
+        """Window "a new version is available", with the buttons to download it or to do it later."""
+        view = self.root.get_screen("settings").choose(tr("upd_available", v=version),
+                                                       [(tr("s_update_get", v=version), lambda: self.open_url(url))],
+                                                       cancel_text=tr("btn_later"))
+        view.height = dp(210)                              # a short message: a small window
 
     def on_stop(self):
         self.flush()

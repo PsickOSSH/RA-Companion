@@ -174,7 +174,9 @@ progress live. It comes in four versions that look and behave the same way:
 - **Exporting and importing files on a phone** (notes, skins, settings, complete backup): the file window of the system
   opens (on iPhone, the one of the **Files** app), where you choose the file to import, or the place where the exported
   file is saved under the proposed name (on the phone, iCloud Drive or another storage). Cancelling changes nothing
-- **Update check** in the settings: looks for a newer `.exe` (Windows), `.AppImage` (Linux), `.apk` (Android) or `.ipa` (iOS) in the GitHub releases
+- **Update check** in the settings: looks for a newer `.exe` (Windows), `.AppImage` (Linux), `.apk` (Android) or `.ipa` (iOS) in the GitHub releases.
+  With **Check for updates at startup** (off by default), the app also looks for one each time it starts: when there is
+  one, a message offers to download it or to do it later. Nothing is shown otherwise, and nothing is installed by itself
 - **Patch notes** in the settings (all versions): the descriptions of the GitHub releases, one version at a time (the
   newest first, the installed one is marked). They are written in English; the translation button translates them into
   your translation language, with the same services as the comments, and it starts on when translation is switched on
@@ -620,7 +622,8 @@ Every variable is documented in `skins/default.py`. When you add a skin variable
   There is currently no automatic size limit or eviction for old badge files.
 - The image cache does **not** make the whole app available offline: profile and achievement data still need the API.
 - Network access: the RetroAchievements API and media server (profile, games, badges, comments), the GitHub API
-  (update check and patch notes, only when you press their button), and the translation services (only when translation is enabled:
+  (update check and patch notes when you press their button, and the update check at startup if you switch it on), and
+  the translation services (only when translation is enabled:
   the translated texts are sent to the first service that answers, in the order you choose in the settings (by default: the AI model, DeepL and LibreTranslate if you
   configured them, then Google Translate, then MyMemory).
 - **Translation keys:** the DeepL key (a free key ends with `:fx`, see <https://www.deepl.com/pro-api>) and the
