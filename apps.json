@@ -26,6 +26,13 @@
       },
       "versions": [
         {
+          "version": "2.7",
+          "date": "2026-12-14",
+          "downloadURL": "https://github.com/PsickOSSH/RA-Companion/releases/download/v2.7/ra-companion-2.7.ipa",
+          "size": 25083619,
+          "localizedDescription": "New glass bubble effect in the settings: it turns the cards and buttons of any theme into shiny bubbles. The app can now check for updates each time it starts, and offers to download the new version. Both options are off by default. On Windows and Linux, the OBS overlay has its own bubble option, and the update check now works on Linux.\n\nFull Changelog:\nhttps://github.com/PsickOSSH/RA-Companion/compare/v2.6...v2.7"
+        },
+        {
           "version": "2.6",
           "date": "2026-11-28",
           "downloadURL": "https://github.com/PsickOSSH/RA-Companion/releases/download/v2.6/ra-companion-2.6.ipa",
